@@ -20,6 +20,8 @@ SleepyRust is a small, portable Windows tool for shutting down the PC, closing p
 4. After the screen is turned off, SleepyRust waits for new input (keyboard or mouse). When the screen wakes up, it turns the screen off again after the chosen time: 1, 2, 5 or a custom number of minutes. This is skipped if the interval is longer than the remaining Timer 2 time. "Screen off again" is only active in Sleep mode.
 5. When Timer 2 ends, the PC shuts down.
 
+**Restart Timer 1:** While Sleep mode runs, the Timer 1 row is a button. Click **Restart** (or anywhere on the row) to start Timer 1 again from its full duration. When it ends, the programs are closed again and the screen turns off again. Timer 2 stays unchanged: if Timer 2 is already running, it keeps its end time and the PC shuts down at that time. If Timer 2 has not started yet, it starts after Timer 1 ends as usual.
+
 In **Sleep mode (screen off only)** steps 1 to 3 run without Timer 2: after the programs are closed and the screen is off, the process ends. The PC stays on.
 
 **Cancel** stops the timer and all further steps. The screen state stays unchanged. A confirmation can be turned on in the settings.
@@ -109,6 +111,8 @@ SleepyRust ist ein kleines, tragbares Windows-Programm, um den PC, Programme und
 3. Der Bildschirm wird ausgeschaltet und **Timer 2** startet.
 4. Nach dem Ausschalten wartet SleepyRust auf eine neue Eingabe (Tastatur oder Maus). Nach dem Aufwachen schaltet es den Bildschirm nach der gewählten Zeit erneut aus: 1, 2, 5 oder eine eigene Zahl von Minuten. Das entfällt, wenn das Intervall länger ist als die restliche Timer-2-Zeit. „Bildschirm wieder aus“ ist nur im Sleep Mode aktiv.
 5. Nach Timer 2 wird der PC heruntergefahren.
+
+**Timer 1 neu starten:** Während der Sleep Mode läuft, ist die Timer-1-Zeile ein Knopf. Ein Klick auf **Neu starten** (oder auf die Zeile) startet Timer 1 neu mit der vollen Dauer. Nach Ablauf werden die Programme erneut geschlossen und der Bildschirm wieder ausgeschaltet. Timer 2 bleibt unverändert: Läuft Timer 2 schon, behält er seine Endzeit und der PC fährt zu dieser Zeit herunter. Hat Timer 2 noch nicht begonnen, startet er nach Timer 1 wie gewohnt.
 
 Im **Sleep Mode (nur Bildschirm aus)** laufen die Schritte 1 bis 3 ohne Timer 2: Nach dem Schließen der Programme und dem Ausschalten des Bildschirms endet der Vorgang. Der PC bleibt an.
 

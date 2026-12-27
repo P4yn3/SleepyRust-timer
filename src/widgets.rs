@@ -31,6 +31,7 @@ pub enum Icon {
     Plus,
     Alert,
     Window,
+    Reset,
 }
 
 /// Loads Segoe UI (regular and bold) from the Windows fonts folder.
@@ -161,6 +162,27 @@ pub fn paint_icon(p: &Painter, icon: Icon, c: Pos2, s: f32, color: Color32, bg: 
             p.rect_stroke(r, CornerRadius::same((s * 0.10).round().max(1.0) as u8), Stroke::new(sw * 0.9, color), StrokeKind::Middle);
             p.line_segment([Pos2::new(r.left(), r.top() + s * 0.20), Pos2::new(r.right(), r.top() + s * 0.20)], Stroke::new(sw * 0.75, color));
             p.circle_filled(Pos2::new(r.left() + s * 0.12, r.top() + s * 0.10), s * 0.04, color);
+        }
+        Icon::Reset => {
+            // Clockwise circular arrow with a gap and an arrow head at the top right.
+            let r = s * 0.33;
+            let a0 = -55.0f32.to_radians();
+            let a1 = 245.0f32.to_radians();
+            let mut pts = Vec::new();
+            let n = 26;
+            for i in 0..=n {
+                let a = a0 + (a1 - a0) * i as f32 / n as f32;
+                pts.push(Pos2::new(c.x + r * a.cos(), c.y + r * a.sin()));
+            }
+            p.add(line_fn(pts, sw));
+            let tip = Pos2::new(c.x + r * a0.cos(), c.y + r * a0.sin());
+            let dir = a0 + std::f32::consts::FRAC_PI_2;
+            let hl = s * 0.24;
+            let spread = 0.7f32;
+            for off in [-spread, spread] {
+                let a = dir + std::f32::consts::PI + off;
+                p.line_segment([tip, Pos2::new(tip.x + hl * a.cos(), tip.y + hl * a.sin())], line);
+            }
         }
     }
 }

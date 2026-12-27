@@ -110,6 +110,7 @@ impl SleepyRustApp {
         let mut pick_action: Option<Action> = None;
         let mut main_clicked = false;
         let mut open_programs = false;
+        let mut restart_t1 = false;
         let mut save = false;
 
         self.draw_header(ui, w);
@@ -135,7 +136,14 @@ impl SleepyRustApp {
                 time_row(ui, w, &pal, t, "shutdown", t.countdown, &mut self.cfg.shutdown_min, &mut self.cfg.shutdown_sec, !running, &mut save);
             }
             Action::Sleep => {
-                time_row(ui, w, &pal, t, "sleep1", t.timer1, &mut self.cfg.sleep1_min, &mut self.cfg.sleep1_sec, !running, &mut save);
+                if running {
+                    // The Timer 1 row is a reset button while Sleep mode runs.
+                    if reset_row(ui, w, &pal, t.timer1, t.t1_restart, t.t1_restart_tip) {
+                        restart_t1 = true;
+                    }
+                } else {
+                    time_row(ui, w, &pal, t, "sleep1", t.timer1, &mut self.cfg.sleep1_min, &mut self.cfg.sleep1_sec, true, &mut save);
+                }
                 ui.add_space(4.0);
                 time_row(ui, w, &pal, t, "sleep2", t.timer2, &mut self.cfg.sleep2_min, &mut self.cfg.sleep2_sec, !running, &mut save);
             }
@@ -228,9 +236,16 @@ impl SleepyRustApp {
             let now_val = fmt_dt(now_local);
             // Calculated points in time: action (end of countdown / Timer 1) and end of Timer 2.
             let (action_dt, t2_dt) = if let Some(run) = &self.run {
-                let rem1 = run.t1_deadline.saturating_duration_since(Instant::now());
-                let a = now_local + to_chrono(rem1);
-                (a, a + to_chrono(run.t2_total))
+                let now_i = Instant::now();
+                let at = |d: Instant| now_local + to_chrono(d.saturating_duration_since(now_i));
+                let a = match run.phase {
+                    Phase::Timer1 => at(run.t1_deadline),
+                    Phase::Closing => now_local,
+                    Phase::Timer2 => run.last_off.map(at).unwrap_or(now_local),
+                };
+                // Timer 2 keeps its end time also when Timer 1 was restarted.
+                let t2 = run.t2_deadline.map(at).unwrap_or_else(|| a + to_chrono(run.t2_total));
+                (a, t2)
             } else {
                 let t1 = self.t1_duration(cur_action);
                 let t2 = if cur_action == Action::Sleep { self.t2_duration() } else { Duration::ZERO };
@@ -276,6 +291,9 @@ impl SleepyRustApp {
         if open_programs {
             self.page = Page::Programs;
             self.procs_at = Instant::now() - Duration::from_secs(10);
+        }
+        if restart_t1 {
+            self.restart_run_t1();
         }
         if main_clicked {
             if self.run.is_some() {
@@ -773,4 +791,28 @@ fn time_row(
     if r1.lost_focus() || r2.lost_focus() {
         *save = true;
     }
+}
+
+/// Timer 1 row while Sleep mode runs: the whole row is a reset button for Timer 1.
+fn reset_row(ui: &mut Ui, w: f32, pal: &Palette, label: &str, button: &str, tip: &str) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 48.0), Sense::click());
+    let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
+    let hovered = resp.hovered();
+    let p = ui.painter();
+    let lab_col = if hovered { pal.accent } else { pal.text };
+    p.text(Pos2::new(rect.left() + 2.0, rect.center().y), Align2::LEFT_CENTER, label, fonts::regular(13.0), lab_col);
+    let br = Rect::from_min_size(Pos2::new(rect.right() - 124.0, rect.center().y - 16.0), Vec2::new(124.0, 32.0));
+    let (bg, fg) = if hovered || resp.is_pointer_button_down_on() {
+        (pal.accent, pal.white)
+    } else {
+        (pal.accent_soft, pal.accent)
+    };
+    p.rect(br, CornerRadius::same(9), bg, Stroke::new(1.0_f32, pal.accent), StrokeKind::Inside);
+    let bfont = fonts::bold(12.5);
+    let fit = widgets::fit_text(p, button, bfont.clone(), br.width() - 34.0 - 8.0);
+    let tw = p.layout_no_wrap(fit.clone(), bfont.clone(), fg).size().x;
+    let start = br.left() + ((br.width() - (20.0 + tw)) / 2.0).max(6.0);
+    widgets::paint_icon(p, Icon::Reset, Pos2::new(start + 7.0, br.center().y), 14.0, fg, bg);
+    p.text(Pos2::new(start + 20.0, br.center().y), Align2::LEFT_CENTER, fit, bfont, fg);
+    resp.on_hover_text(tip).clicked()
 }

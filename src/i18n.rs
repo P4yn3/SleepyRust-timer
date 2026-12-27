@@ -45,6 +45,8 @@ pub struct Tr {
     pub reoff_5: &'static str,
     pub reoff_custom: &'static str,
     pub custom_min_label: &'static str,
+    pub t1_restart: &'static str,
+    pub t1_restart_tip: &'static str,
     pub start_btn: &'static str,
     pub cancel_btn: &'static str,
     pub timer1_prefix: &'static str,
@@ -240,6 +242,10 @@ impl Tr {
                     "Nach Timer 1 werden die aktiven Programme geschlossen, der Bildschirm ausgeschaltet und Timer 2 gestartet. Nach Timer 2 wird der PC heruntergefahren.",
                 ),
                 (
+                    "Timer 1 neu starten",
+                    "Im Sleep Mode startet „Neu starten“ bei Timer 1 den Timer 1 neu. Nach Ablauf werden die Programme erneut geschlossen und der Bildschirm wieder ausgeschaltet. Timer 2 bleibt unverändert und fährt den PC zur festen Zeit herunter.",
+                ),
+                (
                     "Sleep Mode (nur Bildschirm aus)",
                     "Nach Ablauf des Timers werden die aktiven Programme geschlossen und der Bildschirm ausgeschaltet. Der PC bleibt an.",
                 ),
@@ -265,6 +271,10 @@ impl Tr {
                 (
                     "Sleep mode",
                     "After Timer 1 the active programs are closed, the screen turns off and Timer 2 starts. After Timer 2 the PC shuts down.",
+                ),
+                (
+                    "Restart Timer 1",
+                    "In sleep mode, “Restart” next to Timer 1 starts Timer 1 again. When it ends, the programs are closed again and the screen turns off again. Timer 2 stays unchanged and shuts the PC down at its fixed time.",
                 ),
                 (
                     "Sleep mode (screen off only)",
@@ -310,6 +320,8 @@ static DE: Tr = Tr {
     reoff_5: "5 Minuten",
     reoff_custom: "Eigene",
     custom_min_label: "Eigene Minuten",
+    t1_restart: "Neu starten",
+    t1_restart_tip: "Startet Timer 1 neu. Timer 2 bleibt unverändert.",
     start_btn: "Countdown starten",
     cancel_btn: "Abbrechen",
     timer1_prefix: "Timer 1 läuft – ",
@@ -409,6 +421,8 @@ static EN: Tr = Tr {
     reoff_5: "5 minutes",
     reoff_custom: "Custom",
     custom_min_label: "Custom minutes",
+    t1_restart: "Restart",
+    t1_restart_tip: "Restarts Timer 1. Timer 2 stays unchanged.",
     start_btn: "Start countdown",
     cancel_btn: "Cancel",
     timer1_prefix: "Timer 1 running – ",

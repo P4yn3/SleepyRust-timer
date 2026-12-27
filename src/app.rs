@@ -170,6 +170,15 @@ impl SleepyRustApp {
         self.save_cfg();
     }
 
+    /// Restarts Timer 1 of a running Sleep mode run. Timer 2 is not changed.
+    fn restart_run_t1(&mut self) {
+        if let Some(run) = self.run.as_mut() {
+            if run.action == Action::Sleep {
+                run.restart_t1(Instant::now());
+            }
+        }
+    }
+
     fn abort_run(&mut self) {
         if let Some(run) = self.run.take() {
             run.cancel();

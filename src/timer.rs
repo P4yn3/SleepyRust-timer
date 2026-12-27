@@ -154,12 +154,32 @@ impl Run {
 
     fn enter_timer2(&mut self, now: Instant) {
         self.phase = Phase::Timer2;
-        self.t2_deadline = Some(now + self.t2_total);
+        // Timer 2 keeps its end time when it was already started before a Timer 1 restart.
+        if self.t2_deadline.is_none() {
+            self.t2_deadline = Some(now + self.t2_total);
+        }
         self.screen_off = true;
         self.last_off = Some(now);
         self.reoff_after_wake = None;
         self.kill_rx = None;
         self.next_poll = now + Duration::from_millis(500);
+    }
+
+    /// Restarts Timer 1: it counts down from its full duration again and then closes
+    /// the programs and turns the screen off again. Timer 2 is not changed; a running
+    /// Timer 2 keeps its end time.
+    pub fn restart_t1(&mut self, now: Instant) {
+        // Stop a running close job. Programs that are already closed stay closed.
+        self.kill_cancel.store(true, Ordering::Relaxed);
+        self.kill_cancel = Arc::new(AtomicBool::new(false));
+        self.kill_rx = None;
+        self.phase = Phase::Timer1;
+        self.t1_deadline = now + self.t1_total;
+        // The user is at the PC, so the screen is on. No screen-off-again while Timer 1 runs.
+        self.screen_off = false;
+        self.last_off = None;
+        self.reoff_after_wake = None;
+        self.next_poll = now;
     }
 
     /// Advances the state machine to `now`.
@@ -185,6 +205,15 @@ impl Run {
         }
         if self.pause_started.is_some() {
             return false;
+        }
+        // Timer 2 has a fixed end time. Restarting Timer 1 does not change it.
+        if let Some(dl) = self.t2_deadline {
+            if now >= dl {
+                if self.action == Action::Sleep {
+                    p.shutdown();
+                }
+                return true;
+            }
         }
         let mut finished = false;
         let mut shutdown = false;
@@ -229,13 +258,7 @@ impl Run {
                 }
             }
             Phase::Timer2 => {
-                if let Some(dl) = self.t2_deadline {
-                    if now >= dl {
-                        finished = true;
-                        shutdown = self.action == Action::Sleep;
-                    }
-                }
-                if !finished && now >= self.next_poll {
+                if now >= self.next_poll {
                     self.next_poll = now + Duration::from_millis(500);
                     let idle = p.idle_millis();
                     if self.screen_off {
@@ -507,5 +530,124 @@ mod tests {
         assert!(!run.tick(base + Duration::from_secs(89), false, &[], &mut plat));
         assert!(run.tick(base + Duration::from_secs(90), false, &[], &mut plat));
         assert_eq!(plat.shutdowns, 1);
+    }
+
+    #[test]
+    fn restart_t1_during_timer1_resets_countdown() {
+        let base = Instant::now();
+        let t1 = Duration::from_secs(60);
+        let t2 = Duration::from_secs(300);
+        let mut run = Run::new(Action::Sleep, base, t1, t2, None);
+        let mut plat = Fake::new();
+        // 40 s into Timer 1: restart.
+        let tr = base + Duration::from_secs(40);
+        run.restart_t1(tr);
+        assert_eq!(run.phase, Phase::Timer1);
+        assert_eq!(run.t1_deadline, tr + t1);
+        assert!(run.t2_deadline.is_none());
+        // The old deadline passed, the new one is not reached yet.
+        assert!(!run.tick(base + t1 + Duration::from_millis(1), false, &[], &mut plat));
+        assert_eq!(plat.monitor_offs, 0);
+        // The restarted Timer 1 runs its full duration, then Timer 2 starts as usual.
+        assert!(!run.tick(tr + t1, false, &[], &mut plat));
+        assert_eq!(plat.monitor_offs, 1);
+        assert_eq!(run.phase, Phase::Timer2);
+        assert_eq!(run.t2_deadline, Some(tr + t1 + t2));
+    }
+
+    #[test]
+    fn restart_t1_during_timer2_keeps_timer2_deadline() {
+        let base = Instant::now();
+        let t1 = Duration::from_secs(10);
+        let t2 = Duration::from_secs(100);
+        let mut run = Run::new(Action::Sleep, base, t1, t2, Some(Duration::from_secs(120)));
+        let mut plat = Fake::new();
+        let t2_start = base + t1;
+        assert!(!run.tick(t2_start, false, &[], &mut plat));
+        assert_eq!(plat.monitor_offs, 1);
+        assert_eq!(run.phase, Phase::Timer2);
+        let t2_end = t2_start + t2;
+        // Screen wakes and the user restarts Timer 1 at t2_start + 20 s.
+        let tr = t2_start + Duration::from_secs(20);
+        run.restart_t1(tr);
+        assert_eq!(run.phase, Phase::Timer1);
+        assert_eq!(run.t1_deadline, tr + t1);
+        assert_eq!(run.t2_deadline, Some(t2_end));
+        assert!(!run.screen_off);
+        assert_eq!(run.reoff_after_wake, None);
+        // Restarted Timer 1 ends: programs are closed and the screen turns off again.
+        plat.targets = vec![CloseTarget { pid: 7, kill_now: false }];
+        let entries = vec![("notepad.exe".to_string(), false)];
+        let t1_end = tr + t1;
+        assert!(!run.tick(t1_end, false, &entries, &mut plat));
+        assert_eq!(run.phase, Phase::Closing);
+        assert_eq!(plat.close_started, 1);
+        plat.done_tx.as_ref().unwrap().send(()).unwrap();
+        assert!(!run.tick(t1_end + Duration::from_millis(10), false, &entries, &mut plat));
+        assert_eq!(run.phase, Phase::Timer2);
+        assert_eq!(plat.monitor_offs, 2);
+        assert!(run.screen_off);
+        assert_eq!(run.t2_deadline, Some(t2_end));
+        // Timer 2 still ends at its original time.
+        assert!(!run.tick(t2_end - Duration::from_millis(1), false, &[], &mut plat));
+        assert_eq!(plat.shutdowns, 0);
+        assert!(run.tick(t2_end, false, &[], &mut plat));
+        assert_eq!(plat.shutdowns, 1);
+    }
+
+    #[test]
+    fn restart_t1_later_than_timer2_end_still_shuts_down_on_time() {
+        let base = Instant::now();
+        let t1 = Duration::from_secs(60);
+        let t2 = Duration::from_secs(100);
+        let mut run = Run::new(Action::Sleep, base, t1, t2, None);
+        let mut plat = Fake::new();
+        let t2_start = base + t1;
+        assert!(!run.tick(t2_start, false, &[], &mut plat));
+        let t2_end = t2_start + t2;
+        // Restart shortly before Timer 2 ends: the restarted Timer 1 would end after Timer 2.
+        let tr = t2_end - Duration::from_secs(5);
+        run.restart_t1(tr);
+        assert_eq!(run.phase, Phase::Timer1);
+        assert!(run.t1_deadline > t2_end);
+        assert!(!run.tick(t2_end - Duration::from_millis(1), false, &[], &mut plat));
+        assert_eq!(plat.shutdowns, 0);
+        // Timer 2 is untouched: the PC shuts down at its end time, without a second screen-off.
+        assert!(run.tick(t2_end, false, &[], &mut plat));
+        assert_eq!(plat.shutdowns, 1);
+        assert_eq!(plat.monitor_offs, 1);
+    }
+
+    #[test]
+    fn restart_t1_during_closing_cancels_close_job() {
+        let base = Instant::now();
+        let t1 = Duration::from_secs(10);
+        let mut run = Run::new(Action::Sleep, base, t1, Duration::from_secs(60), None);
+        let mut plat = Fake::new();
+        plat.targets = vec![CloseTarget { pid: 42, kill_now: false }];
+        let entries = vec![("notepad.exe".to_string(), false)];
+        let t = base + t1;
+        assert!(!run.tick(t, false, &entries, &mut plat));
+        assert_eq!(run.phase, Phase::Closing);
+        let old_cancel = plat.cancel_flag.clone().unwrap();
+        // Restart while the programs are being closed.
+        let tr = t + Duration::from_millis(300);
+        run.restart_t1(tr);
+        assert!(old_cancel.load(Ordering::Relaxed));
+        assert_eq!(run.phase, Phase::Timer1);
+        assert_eq!(run.t1_deadline, tr + t1);
+        assert!(run.kill_rx.is_none());
+        // The old close job finishing does nothing (its channel is dropped); the screen stays on.
+        assert!(plat.done_tx.as_ref().unwrap().send(()).is_err());
+        assert!(!run.tick(t + Duration::from_millis(600), false, &entries, &mut plat));
+        assert_eq!(run.phase, Phase::Timer1);
+        assert_eq!(plat.monitor_offs, 0);
+        assert!(run.t2_deadline.is_none());
+        // The restarted Timer 1 closes the programs again when it ends.
+        assert!(!run.tick(tr + t1 - Duration::from_millis(1), false, &entries, &mut plat));
+        assert_eq!(plat.monitor_offs, 0);
+        assert!(!run.tick(tr + t1, false, &entries, &mut plat));
+        assert_eq!(run.phase, Phase::Closing);
+        assert_eq!(plat.close_started, 2);
     }
 }
