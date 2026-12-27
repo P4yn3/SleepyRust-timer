@@ -84,6 +84,10 @@ Built with Rust, [eframe/egui](https://github.com/emilk/egui), [tray-icon](https
 
 P4yn3 – <https://github.com/P4yn3>
 
+## License
+
+MIT License. See [LICENSE](LICENSE). Copyright (c) 2026 P4yn3.
+
 ---
 
 # Deutsch
@@ -169,3 +173,7 @@ Gebaut mit Rust, [eframe/egui](https://github.com/emilk/egui), [tray-icon](https
 ## Autor
 
 P4yn3 – <https://github.com/P4yn3>
+
+## Lizenz
+
+MIT-Lizenz. Siehe [LICENSE](LICENSE). Copyright (c) 2026 P4yn3.
