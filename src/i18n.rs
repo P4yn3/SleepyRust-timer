@@ -374,7 +374,7 @@ static DE: Tr = Tr {
     refresh: "Aktualisieren",
     no_running: "Keine laufenden Programme gefunden.",
     about_title: "Über SleepyRust",
-    about_version: "Version 1.0.0",
+    about_version: "Version 1.1.0",
     about_desc: "Shutdown, Sleep Mode und Bildschirm-Aus mit Timer – schlank, schnell und ohne Installation.",
     cmdline_title: "Kommandozeile",
     help_title: "Hilfe",
@@ -395,7 +395,7 @@ static DE: Tr = Tr {
     tray_open: "Öffnen",
     tray_cancel: "Abbrechen",
     tray_quit: "Beenden",
-    tray_tip_idle: "SleepyRust 1.0.0",
+    tray_tip_idle: "SleepyRust 1.1.0",
 };
 
 static EN: Tr = Tr {
@@ -475,7 +475,7 @@ static EN: Tr = Tr {
     refresh: "Refresh",
     no_running: "No running programs found.",
     about_title: "About SleepyRust",
-    about_version: "Version 1.0.0",
+    about_version: "Version 1.1.0",
     about_desc: "Shut down, sleep mode and screen-off with timers – small, fast and portable.",
     cmdline_title: "Command line",
     help_title: "Help",
@@ -496,5 +496,5 @@ static EN: Tr = Tr {
     tray_open: "Open",
     tray_cancel: "Cancel",
     tray_quit: "Exit",
-    tray_tip_idle: "SleepyRust 1.0.0",
+    tray_tip_idle: "SleepyRust 1.1.0",
 };

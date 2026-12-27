@@ -4,7 +4,7 @@
 
 <img src="assets/screenshot-en.png" alt="SleepyRust main window (English, dark theme, Sleep mode selected)" width="320">
 
-SleepyRust is a small, portable Windows tool for shutting down the PC, closing programs and turning off the screen on a timer. It has a compact window (320 px wide), a tray icon, a German and English interface and a command line. Version 1.0.0.
+SleepyRust is a small, portable Windows tool for shutting down the PC, closing programs and turning off the screen on a timer. It has a compact window (320 px wide), a tray icon, a German and English interface and a command line. Version 1.1.0.
 
 ## Actions
 
@@ -96,7 +96,7 @@ MIT License. See [LICENSE](LICENSE). Copyright (c) 2026 P4yn3.
 
 [English](#sleepyrust) | **Deutsch**
 
-SleepyRust ist ein kleines, tragbares Windows-Programm, um den PC, Programme und den Bildschirm per Timer zu steuern. Es hat ein kompaktes Fenster (320 px breit), ein Tray-Symbol, eine deutsche und englische Oberfläche und eine Kommandozeile. Version 1.0.0.
+SleepyRust ist ein kleines, tragbares Windows-Programm, um den PC, Programme und den Bildschirm per Timer zu steuern. Es hat ein kompaktes Fenster (320 px breit), ein Tray-Symbol, eine deutsche und englische Oberfläche und eine Kommandozeile. Version 1.1.0.
 
 ## Aktionen
 
